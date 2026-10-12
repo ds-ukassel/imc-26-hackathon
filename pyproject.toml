@@ -7,7 +7,18 @@ authors = [
     { name = "Adrian Kunz", email = "a.kunz@uni-kassel.de" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "matplotlib>=3.9.0",
+    "pandas>=2.2.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.32.0",
+    "urllib3>=2.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=6.29.5",
+]
 
 [project.scripts]
 imc-26-hackathon = "imc_26_hackathon:main"
