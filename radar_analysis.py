@@ -75,33 +75,58 @@ def plot_signals(
             + ", ".join(f"AS{asn}" for asn in no_signal_asns)
         )
 
+    padding = pd.Timedelta(days=7)
     for asn in sorted(signal_asns):
-        series = traffic_frame[traffic_frame["asn"] == asn].sort_values("timestamp")
-        fig, ax = plt.subplots(figsize=(10, 3))
-        ax.plot(series["timestamp"], series["value"], marker=".", linewidth=1)
-        legend_labels = set()
-        for event in outage_frame[outage_frame["asn"] == asn].itertuples():
-            ongoing = pd.isna(event.end_time)
-            end_time = series["timestamp"].max() if ongoing else event.end_time
-            label = "Ongoing outage" if ongoing else "Outage interval"
-            ax.axvspan(
-                event.start_time,
-                end_time,
-                color="tomato",
-                alpha=0.2,
-                label=label if label not in legend_labels else "_nolegend_",
+        asn_series = traffic_frame[traffic_frame["asn"] == asn].sort_values("timestamp")
+        asn_events = outage_frame[outage_frame["asn"] == asn].sort_values("start_time")
+        if asn_events.empty:
+            continue
+
+        plot_windows = []
+        for event in asn_events.itertuples(index=False):
+            event_end = (
+                asn_series["timestamp"].max()
+                if pd.isna(event.end_time)
+                else event.end_time
             )
-            legend_labels.add(label)
-        normalization = series["normalization"].dropna()
-        unit = series["unit"].dropna()
-        y_label = normalization.iloc[0] if not normalization.empty else "API value"
-        unit_label = unit.iloc[0] if not unit.empty else "requests"
-        ax.set(title=f"AS{asn}: bot HTTP requests", ylabel=f"{y_label} ({unit_label})")
-        ax.set_xlabel("UTC time")
-        if legend_labels:
+            window_start = event.start_time - padding
+            window_end = event_end + padding
+            if plot_windows and window_start <= plot_windows[-1][1]:
+                plot_windows[-1][1] = max(plot_windows[-1][1], window_end)
+                plot_windows[-1][2].append((event.start_time, event_end))
+            else:
+                plot_windows.append(
+                    [window_start, window_end, [(event.start_time, event_end)]]
+                )
+
+        for window_start, window_end, event_intervals in plot_windows:
+            series = asn_series[
+                asn_series["timestamp"].between(window_start, window_end)
+            ]
+            if series.empty:
+                continue
+            fig, ax = plt.subplots(figsize=(10, 3))
+            ax.plot(series["timestamp"], series["value"], marker=".", linewidth=1)
+            for index, (start_time, end_time) in enumerate(event_intervals):
+                ax.axvspan(
+                    start_time,
+                    end_time,
+                    color="tomato",
+                    alpha=0.2,
+                    label="Outage" if index == 0 else "_nolegend_",
+                )
+            normalization = series["normalization"].dropna()
+            unit = series["unit"].dropna()
+            y_label = normalization.iloc[0] if not normalization.empty else "API value"
+            unit_label = unit.iloc[0] if not unit.empty else "requests"
+            ax.set(
+                title=f"AS{asn}: bot traffic around outage",
+                ylabel=f"{y_label} ({unit_label})",
+            )
+            ax.set_xlabel("UTC time")
             ax.legend()
-        fig.autofmt_xdate()
-        plt.show()
+            fig.autofmt_xdate()
+            plt.show()
 
     measured = comparisons[comparisons["asn"].isin(signal_asns)]
     complete = measured.dropna(subset=["pre_mean", "post_mean"])

@@ -59,6 +59,11 @@ class RadarClient:
             )
             response.raise_for_status()
             payload = response.json()
+        except requests.HTTPError as error:
+            details = error.response.text if error.response is not None else str(error)
+            raise RuntimeError(
+                f"Cloudflare Radar request failed: {details}"
+            ) from error
         except requests.RequestException as error:
             raise RuntimeError(f"Cloudflare Radar request failed: {error}") from error
         except ValueError as error:
@@ -111,6 +116,28 @@ class RadarClient:
         return self._get(
             "/bots/timeseries",
             {"asn": asn_number, "dateRange": date_range, "format": "JSON"},
+        )
+
+    def get_bot_traffic_window(
+        self,
+        asn: int | str,
+        date_start: str,
+        date_end: str,
+        agg_interval: str = "1h",
+    ) -> dict[str, Any]:
+        if not date_start or not date_end:
+            raise ValueError("date_start and date_end are required")
+        if agg_interval not in {"15m", "1h", "1d", "1w"}:
+            raise ValueError("agg_interval must be 15m, 1h, 1d, or 1w")
+        return self._get(
+            "/bots/timeseries",
+            {
+                "asn": self._validate_asn(asn),
+                "dateStart": date_start,
+                "dateEnd": date_end,
+                "aggInterval": agg_interval,
+                "format": "JSON",
+            },
         )
 
     def get_bot_summary(

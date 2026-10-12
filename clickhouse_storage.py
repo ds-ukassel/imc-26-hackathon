@@ -113,7 +113,7 @@ class ClickHouseStore:
         date_range: str,
         outage_payload: list[dict[str, Any]],
         outages: pd.DataFrame,
-        bot_payloads: dict[str, dict[str, Any]],
+        bot_payloads: dict[str, Any],
         bot_traffic: pd.DataFrame,
         deltas: pd.DataFrame | None = None,
     ) -> str:
@@ -203,10 +203,26 @@ class ClickHouseStore:
             None,
             json.dumps(outage_payload, default=str),
         ]]
-        response_rows.extend(
-            [snapshot_id, collected_at, "bots/timeseries", int(asn), json.dumps(payload, default=str)]
-            for asn, payload in bot_payloads.items()
-        )
+        for asn, payloads in bot_payloads.items():
+            windows = payloads if isinstance(payloads, list) else [payloads]
+            for window in windows:
+                if isinstance(window, dict) and "payload" in window:
+                    payload = window["payload"]
+                    endpoint = (
+                        f"bots/timeseries?{window['date_start']}/{window['date_end']}"
+                    )
+                else:
+                    payload = window
+                    endpoint = "bots/timeseries"
+                response_rows.append(
+                    [
+                        snapshot_id,
+                        collected_at,
+                        endpoint,
+                        int(asn),
+                        json.dumps(payload, default=str),
+                    ]
+                )
         self.client.insert(
             "radar_api_responses",
             response_rows,
