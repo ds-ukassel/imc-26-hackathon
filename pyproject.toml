@@ -10,6 +10,7 @@ requires-python = ">=3.14"
 dependencies = [
     "clickhouse-connect>=0.8.17",
     "matplotlib>=3.9.0",
+    "nb-clean>=4.0.1",
     "pandas>=2.2.0",
     "python-dotenv>=1.0.0",
     "requests>=2.32.0",
