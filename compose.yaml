@@ -1,0 +1,25 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.9
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-radar}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-radar}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-radar-local}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    healthcheck:
+      test:
+        - CMD
+        - clickhouse-client
+        - --user=${CLICKHOUSE_USER:-radar}
+        - --password=${CLICKHOUSE_PASSWORD:-radar-local}
+        - --query=SELECT 1
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  clickhouse_data:
