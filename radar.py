@@ -73,12 +73,16 @@ class RadarClient:
         date_range: str = "7d",
         limit: int = 100,
         asn: int | None = None,
+        offset: int = 0,
     ) -> list[dict[str, Any]]:
         if limit < 1:
             raise ValueError("limit must be positive")
+        if offset < 0:
+            raise ValueError("offset cannot be negative")
         params: dict[str, Any] = {
             "dateRange": date_range,
             "limit": limit,
+            "offset": offset,
             "format": "JSON",
         }
         if asn is not None:

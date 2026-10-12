@@ -12,6 +12,8 @@ tables. Use `docker compose down` to stop ClickHouse; avoid `docker compose down
 
 Open `cloudflare_radar.ipynb` in VS Code and select the project's `.venv` Python
 environment to fetch recent outages and bot traffic, then store a ClickHouse
-snapshot. Open `cloudflare_radar_analysis.ipynb` to select a stored snapshot,
-compare bot traffic around outages, and visualize the results. Analysis reads
-from ClickHouse and does not call the Radar API.
+snapshot. Ingestion requests up to 364 days from Radar and pages through all
+outage results; older data already ingested remains available in ClickHouse.
+Open `cloudflare_radar_analysis.ipynb` to select a stored snapshot, compare bot
+traffic around outages, and visualize the results. Analysis reads from
+ClickHouse and does not call the Radar API.
