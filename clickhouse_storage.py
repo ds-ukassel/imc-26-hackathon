@@ -115,7 +115,7 @@ class ClickHouseStore:
         outages: pd.DataFrame,
         bot_payloads: dict[str, dict[str, Any]],
         bot_traffic: pd.DataFrame,
-        deltas: pd.DataFrame,
+        deltas: pd.DataFrame | None = None,
     ) -> str:
         self.ensure_schema()
         snapshot_id = str(uuid4())
@@ -164,7 +164,7 @@ class ClickHouseStore:
                 self._float(row.get("traffic_delta")),
                 self._float(row.get("traffic_delta_pct")),
             ]
-            for row in deltas.to_dict("records")
+            for row in (deltas if deltas is not None else pd.DataFrame()).to_dict("records")
         ]
 
         if outage_rows:
@@ -236,3 +236,29 @@ class ClickHouseStore:
             "SELECT * FROM radar_snapshots ORDER BY collected_at DESC LIMIT {limit:UInt32}",
             parameters={"limit": limit},
         )
+
+    def read_snapshot(self, snapshot_id: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+        parameters = {"snapshot_id": snapshot_id}
+        outages = self.client.query_df(
+            """SELECT outage_id, asn, start_time, end_time, location, description,
+                      severity, outage_type, outage_cause
+               FROM outage_events
+               WHERE snapshot_id = {snapshot_id:String}
+               ORDER BY start_time, asn""",
+            parameters=parameters,
+        )
+        traffic = self.client.query_df(
+            """SELECT asn, timestamp, series, value, normalization, unit
+               FROM bot_traffic
+               WHERE snapshot_id = {snapshot_id:String}
+               ORDER BY asn, timestamp""",
+            parameters=parameters,
+        )
+        if not outages.empty:
+            outages["asn"] = outages["asn"].astype(str)
+            outages["start_time"] = pd.to_datetime(outages["start_time"], utc=True)
+            outages["end_time"] = pd.to_datetime(outages["end_time"], utc=True)
+        if not traffic.empty:
+            traffic["asn"] = traffic["asn"].astype(str)
+            traffic["timestamp"] = pd.to_datetime(traffic["timestamp"], utc=True)
+        return outages, traffic
