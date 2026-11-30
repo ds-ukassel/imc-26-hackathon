@@ -126,19 +126,21 @@ class ClickHouseStore:
         for row in outages.to_dict("records"):
             source = outage_by_id.get(str(row.get("outage_id")), {})
             outage = source.get("outage") or {}
-            outage_rows.append([
-                snapshot_id,
-                collected_at,
-                str(row.get("outage_id") or ""),
-                int(row["asn"]),
-                self._datetime(row.get("start_time")),
-                self._datetime(row.get("end_time")),
-                str(row.get("location") or ""),
-                str(row.get("description") or ""),
-                source.get("severity"),
-                row.get("outage_type") or outage.get("outageType"),
-                row.get("outage_cause") or outage.get("outageCause"),
-            ])
+            outage_rows.append(
+                [
+                    snapshot_id,
+                    collected_at,
+                    str(row.get("outage_id") or ""),
+                    int(row["asn"]),
+                    self._datetime(row.get("start_time")),
+                    self._datetime(row.get("end_time")),
+                    str(row.get("location") or ""),
+                    str(row.get("description") or ""),
+                    source.get("severity"),
+                    row.get("outage_type") or outage.get("outageType"),
+                    row.get("outage_cause") or outage.get("outageCause"),
+                ]
+            )
         traffic_rows = [
             [
                 snapshot_id,
@@ -164,7 +166,9 @@ class ClickHouseStore:
                 self._float(row.get("traffic_delta")),
                 self._float(row.get("traffic_delta_pct")),
             ]
-            for row in (deltas if deltas is not None else pd.DataFrame()).to_dict("records")
+            for row in (deltas if deltas is not None else pd.DataFrame()).to_dict(
+                "records"
+            )
         ]
 
         if outage_rows:
@@ -172,8 +176,16 @@ class ClickHouseStore:
                 "outage_events",
                 outage_rows,
                 column_names=[
-                    "snapshot_id", "collected_at", "outage_id", "asn", "start_time",
-                    "end_time", "location", "description", "severity", "outage_type",
+                    "snapshot_id",
+                    "collected_at",
+                    "outage_id",
+                    "asn",
+                    "start_time",
+                    "end_time",
+                    "location",
+                    "description",
+                    "severity",
+                    "outage_type",
                     "outage_cause",
                 ],
             )
@@ -182,8 +194,14 @@ class ClickHouseStore:
                 "bot_traffic",
                 traffic_rows,
                 column_names=[
-                    "snapshot_id", "collected_at", "asn", "timestamp", "series",
-                    "value", "normalization", "unit",
+                    "snapshot_id",
+                    "collected_at",
+                    "asn",
+                    "timestamp",
+                    "series",
+                    "value",
+                    "normalization",
+                    "unit",
                 ],
             )
         if delta_rows:
@@ -191,18 +209,27 @@ class ClickHouseStore:
                 "outage_bot_deltas",
                 delta_rows,
                 column_names=[
-                    "snapshot_id", "collected_at", "outage_id", "asn", "start_time",
-                    "pre_mean", "post_mean", "traffic_delta", "traffic_delta_pct",
+                    "snapshot_id",
+                    "collected_at",
+                    "outage_id",
+                    "asn",
+                    "start_time",
+                    "pre_mean",
+                    "post_mean",
+                    "traffic_delta",
+                    "traffic_delta_pct",
                 ],
             )
 
-        response_rows = [[
-            snapshot_id,
-            collected_at,
-            "annotations/outages",
-            None,
-            json.dumps(outage_payload, default=str),
-        ]]
+        response_rows = [
+            [
+                snapshot_id,
+                collected_at,
+                "annotations/outages",
+                None,
+                json.dumps(outage_payload, default=str),
+            ]
+        ]
         for asn, payloads in bot_payloads.items():
             windows = payloads if isinstance(payloads, list) else [payloads]
             for window in windows:
@@ -226,22 +253,35 @@ class ClickHouseStore:
         self.client.insert(
             "radar_api_responses",
             response_rows,
-            column_names=["snapshot_id", "collected_at", "endpoint", "asn", "payload_json"],
+            column_names=[
+                "snapshot_id",
+                "collected_at",
+                "endpoint",
+                "asn",
+                "payload_json",
+            ],
         )
         self.client.insert(
             "radar_snapshots",
-            [[
-                snapshot_id,
-                collected_at,
-                date_range,
-                len(outage_rows),
-                len(bot_payloads),
-                len(traffic_rows),
-                len(delta_rows),
-            ]],
+            [
+                [
+                    snapshot_id,
+                    collected_at,
+                    date_range,
+                    len(outage_rows),
+                    len(bot_payloads),
+                    len(traffic_rows),
+                    len(delta_rows),
+                ]
+            ],
             column_names=[
-                "snapshot_id", "collected_at", "date_range", "outage_rows",
-                "bot_asns", "bot_points", "delta_rows",
+                "snapshot_id",
+                "collected_at",
+                "date_range",
+                "outage_rows",
+                "bot_asns",
+                "bot_points",
+                "delta_rows",
             ],
         )
         return snapshot_id

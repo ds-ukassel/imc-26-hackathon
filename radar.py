@@ -7,7 +7,6 @@ from dotenv import load_dotenv
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-
 load_dotenv(Path(__file__).with_name(".env"))
 
 
@@ -61,16 +60,16 @@ class RadarClient:
             payload = response.json()
         except requests.HTTPError as error:
             details = error.response.text if error.response is not None else str(error)
-            raise RuntimeError(
-                f"Cloudflare Radar request failed: {details}"
-            ) from error
+            raise RuntimeError(f"Cloudflare Radar request failed: {details}") from error
         except requests.RequestException as error:
             raise RuntimeError(f"Cloudflare Radar request failed: {error}") from error
         except ValueError as error:
             raise RuntimeError("Cloudflare Radar returned invalid JSON") from error
 
         if not payload.get("success"):
-            raise RuntimeError(f"Cloudflare Radar API error: {payload.get('errors', payload)}")
+            raise RuntimeError(
+                f"Cloudflare Radar API error: {payload.get('errors', payload)}"
+            )
         return payload["result"]
 
     def get_outages(
@@ -149,7 +148,9 @@ class RadarClient:
         asn_number = self._validate_asn(asn)
         dimension = dimension.upper()
         if dimension not in {"BOT", "BOT_KIND", "BOT_OPERATOR", "BOT_CATEGORY"}:
-            raise ValueError("dimension must be BOT, BOT_KIND, BOT_OPERATOR, or BOT_CATEGORY")
+            raise ValueError(
+                "dimension must be BOT, BOT_KIND, BOT_OPERATOR, or BOT_CATEGORY"
+            )
 
         return self._get(
             f"/bots/summary/{dimension}",

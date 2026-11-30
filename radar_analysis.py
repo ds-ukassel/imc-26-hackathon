@@ -50,9 +50,11 @@ def join_and_compare(
                 "pre_mean": pre_mean,
                 "post_mean": post_mean,
                 "traffic_delta": post_mean - pre_mean,
-                "traffic_delta_pct": (post_mean / pre_mean - 1) * 100
-                if pd.notna(pre_mean) and pre_mean != 0 and pd.notna(post_mean)
-                else None,
+                "traffic_delta_pct": (
+                    (post_mean / pre_mean - 1) * 100
+                    if pd.notna(pre_mean) and pre_mean != 0 and pd.notna(post_mean)
+                    else None
+                ),
             }
         )
     return joined, pd.DataFrame(comparisons)
@@ -141,17 +143,15 @@ def plot_signals(
         print("No ASNs have bot traffic measurements for both comparison windows.")
 
     outage_counts = outage_frame.groupby("asn").size().to_frame("outage_count")
-    traffic_change = measured.groupby("asn")["traffic_delta_pct"].mean().to_frame(
-        "mean_delta_pct"
+    traffic_change = (
+        measured.groupby("asn")["traffic_delta_pct"].mean().to_frame("mean_delta_pct")
     )
     ranking = pd.concat([outage_counts, traffic_change], axis=1).dropna(
         subset=["mean_delta_pct"]
     )
     ranking = ranking.sort_values("outage_count", ascending=False)
     if not ranking.empty:
-        ax = ranking.plot.scatter(
-            x="outage_count", y="mean_delta_pct", figsize=(8, 5)
-        )
+        ax = ranking.plot.scatter(x="outage_count", y="mean_delta_pct", figsize=(8, 5))
         for asn, row in ranking.head(15).iterrows():
             ax.annotate(asn, (row["outage_count"], row["mean_delta_pct"]))
         ax.set(
