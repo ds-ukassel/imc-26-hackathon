@@ -1,21 +1,39 @@
-# Cloudflare Radar notebook
+# Cloudflare Radar outage analysis
 
-Install the project and notebook kernel with `uv sync --dev`. Copy `.env.example`
-to `.env` and set `CLOUDFLARE_API_TOKEN` to a Cloudflare API token, or provide
-both `CLOUDFLARE_API_EMAIL` and `CLOUDFLARE_API_KEY` for legacy authentication.
+This project collects Cloudflare Radar outage annotations and bot traffic for affected autonomous systems (ASNs). The notebooks store each collection run in ClickHouse and compare bot traffic before, during, and after reported outages.
 
-Start the local ClickHouse database with `docker compose up -d clickhouse`. Its
-data is kept in the `clickhouse_data` Docker volume. The notebook appends each
-ingestion run to historical snapshot, outage, bot-traffic, and raw-response
-tables. Use `docker compose down` to stop ClickHouse; avoid `docker compose down
--v` if you want to keep the stored history.
+## Setup
 
-Open `cloudflare_radar.ipynb` in VS Code and select the project's `.venv` Python
-environment to fetch recent outages and bot traffic, then store a ClickHouse
-snapshot. Ingestion requests up to 364 days from Radar and pages through all
-outage results; older data already ingested remains available in ClickHouse.
-For each outage-affected ASN, bot traffic is fetched in hourly, seven-day chunks
-around each outage and stitched into the same snapshot.
-Open `cloudflare_radar_analysis.ipynb` to select a stored snapshot, compare bot
-traffic around outages, and visualize the results. Analysis reads from
-ClickHouse and does not call the Radar API.
+The project requires Python 3.14, [uv](https://docs.astral.sh/uv/), and Docker Compose.
+
+```sh
+uv sync --dev
+cp .env.example .env
+docker compose up -d clickhouse
+```
+
+Set `CLOUDFLARE_API_TOKEN` in `.env` before running the ingestion notebook. A legacy Global API Key can be used by setting both `CLOUDFLARE_API_EMAIL` and `CLOUDFLARE_API_KEY` instead. The ClickHouse connection settings in `.env.example` match the local Compose service and can be changed when needed.
+
+Open a notebook in VS Code or another Jupyter editor and select the project's `.venv` Python environment as its kernel. Run the cells from top to bottom.
+
+## Notebooks and modules
+
+| File | Purpose |
+| --- | --- |
+| `cloudflare_radar.ipynb` | Fetches up to 364 days of outage annotations, pages through the results, fetches hourly bot-traffic data in seven-day chunks around outages for affected ASNs, and saves a snapshot in ClickHouse. |
+| `cloudflare_radar_analysis.ipynb` | Loads a stored snapshot, compares mean bot traffic in the 24 hours before and after each outage, and plots traffic signals around outage periods. |
+| `radar.py` | Cloudflare Radar API client with token or legacy-key authentication, request timeouts, and retries for rate limits and transient server errors. |
+| `clickhouse_storage.py` | Creates the ClickHouse tables and reads or writes outage, traffic, comparison, and raw API-response data. |
+| `radar_analysis.py` | Joins traffic measurements to outage events, calculates pre- and post-outage changes, and creates the notebook plots. |
+
+The analysis notebook uses the newest stored snapshot by default. Set `SNAPSHOT_ID` to another ID from the snapshot list to inspect an earlier run. Analysis only reads from ClickHouse and does not need Cloudflare credentials.
+
+## Stored data
+
+ClickHouse keeps snapshots in the `clickhouse_data` Docker volume. Each ingestion run stores snapshot metadata, outage events, bot-traffic points, and raw API responses. The schema also includes a table for pre- and post-outage deltas. Stopping the service with `docker compose down` preserves the volume; `docker compose down -v` removes it.
+
+The files in `results/` are existing exports for reference. `outages.csv` contains outage records, `bot_traffic.csv` contains time-series points, `outage_bot_traffic.csv` joins traffic to outage windows, `outage_bot_deltas.csv` records pre- and post-outage means, and `radar_raw.json` preserves API responses.
+
+## Repository layout
+
+`cloudflare_radar.ipynb` and `cloudflare_radar_analysis.ipynb` contain the ingestion and analysis workflows. The Python modules hold the reusable API, storage, and analysis code, while `compose.yaml`, `.env.example`, and `pyproject.toml` define the local database, configuration, and Python dependencies.

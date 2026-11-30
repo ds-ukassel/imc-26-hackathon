@@ -15,12 +15,12 @@ class ClickHouseStore:
     @classmethod
     def from_env(cls) -> "ClickHouseStore":
         client = clickhouse_connect.get_client(
-                host=os.getenv("CLICKHOUSE_HOST", "127.0.0.1"),
-                port=int(os.getenv("CLICKHOUSE_PORT", "8123")),
-                username=os.getenv("CLICKHOUSE_USER", "radar"),
-                password=os.getenv("CLICKHOUSE_PASSWORD", "radar-local"),
-                database=os.getenv("CLICKHOUSE_DB", "radar"),
-            )
+            host=os.getenv("CLICKHOUSE_HOST", "127.0.0.1"),
+            port=int(os.getenv("CLICKHOUSE_PORT", "8123")),
+            username=os.getenv("CLICKHOUSE_USER", "radar"),
+            password=os.getenv("CLICKHOUSE_PASSWORD", "radar-local"),
+            database=os.getenv("CLICKHOUSE_DB", "radar"),
+        )
         try:
             if not client.ping():
                 raise RuntimeError("ClickHouse did not respond to ping")

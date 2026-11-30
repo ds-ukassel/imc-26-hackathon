@@ -1,7 +1,7 @@
 [project]
 name = "imc-26-hackathon"
 version = "0.1.0"
-description = "Add your description here"
+description = "Collect Cloudflare Radar outages and analyze bot traffic around them"
 readme = "README.md"
 authors = [
     { name = "Adrian Kunz", email = "a.kunz@uni-kassel.de" }
@@ -10,7 +10,6 @@ requires-python = ">=3.14"
 dependencies = [
     "clickhouse-connect>=0.8.17",
     "matplotlib>=3.9.0",
-    "nb-clean>=4.0.1",
     "pandas>=2.2.0",
     "python-dotenv>=1.0.0",
     "requests>=2.32.0",
@@ -20,11 +19,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ipykernel>=6.29.5",
+    "nb-clean>=4.0.1",
 ]
 
-[project.scripts]
-imc-26-hackathon = "imc_26_hackathon:main"
-
-[build-system]
-requires = ["uv_build>=0.12.22,<0.13.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false

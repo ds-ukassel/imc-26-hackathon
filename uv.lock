@@ -400,11 +400,10 @@ wheels = [
 [[package]]
 name = "imc-26-hackathon"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "clickhouse-connect" },
     { name = "matplotlib" },
-    { name = "nb-clean" },
     { name = "pandas" },
     { name = "python-dotenv" },
     { name = "requests" },
@@ -414,13 +413,13 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "ipykernel" },
+    { name = "nb-clean" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "clickhouse-connect", specifier = ">=0.8.17" },
     { name = "matplotlib", specifier = ">=3.9.0" },
-    { name = "nb-clean", specifier = ">=4.0.1" },
     { name = "pandas", specifier = ">=2.2.0" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
     { name = "requests", specifier = ">=2.32.0" },
@@ -428,7 +427,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "ipykernel", specifier = ">=6.29.5" }]
+dev = [
+    { name = "ipykernel", specifier = ">=6.29.5" },
+    { name = "nb-clean", specifier = ">=4.0.1" },
+]
 
 [[package]]
 name = "ipykernel"
